@@ -275,6 +275,31 @@ def test_top_down_nan_handling(hierarchical_data, method):
     np.testing.assert_allclose(result_orig, result_nan)
 
 
+@pytest.mark.parametrize("method", ["average_proportions", "proportion_averages"])
+def test_top_down_sparse_nan_handling(hierarchical_data, method):
+    """Test TopDownSparse handles NaN insample values like TopDown."""
+    data = hierarchical_data
+
+    # A bottom series with a missing first value, e.g. one that starts later.
+    y_insample = data.S @ data.y_bottom
+    y_insample[-1, 0] = np.nan
+
+    with pytest.warns(UserWarning, match="NaN values"):
+        result_dense = TopDown(method=method)(
+            S=data.S, y_hat=data.S @ data.y_hat_bottom, y_insample=y_insample, tags=data.tags
+        )["mean"]
+    with pytest.warns(UserWarning, match="NaN values"):
+        result_sparse = TopDownSparse(method=method)(
+            S=sparse.csr_matrix(data.S),
+            y_hat=data.S @ data.y_hat_bottom,
+            y_insample=y_insample,
+            tags=data.tags,
+        )["mean"]
+
+    assert not np.isnan(result_sparse).any()
+    np.testing.assert_allclose(result_dense, result_sparse)
+
+
 
 
 

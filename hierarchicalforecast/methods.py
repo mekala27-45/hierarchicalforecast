@@ -812,11 +812,19 @@ class TopDownSparse(TopDown):
 
         # Calculate the disaggregation proportions.
         if self.method == "average_proportions":
-            prop = np.mean(y_btm / y_top, 1)
+            prop = np.nanmean(y_btm / y_top, 1)
         elif self.method == "proportion_averages":
-            prop = np.mean(y_btm, 1) / np.mean(y_top)
+            prop = np.nanmean(y_btm, 1) / np.nanmean(y_top)
         else:
             raise ValueError(f"{self.method} is an unknown disaggregation method.")
+
+        if np.isnan(y_btm).any() or np.isnan(y_top).any():
+            warnings.warn(
+                """
+                Warning: There are NaN values in one or more levels of Y_df.
+                This may lead to unexpected behavior when computing average proportions and proportion averages.
+                """
+            )
 
         # Instantiate and allocate the "projection" matrix to distribute the
         # disaggregated base forecast of the top node to the bottom nodes.
